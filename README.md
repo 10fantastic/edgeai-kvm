@@ -17,6 +17,8 @@
 
 **AI-First Hardware IP-KVM** — Native RK3588 HDMI-RX hardware encoding (up to 2560×1440@60Hz H.264/H.265 WebRTC), USB OTG HID (keyboard + relative & absolute mouse), and a built-in AI Vision / Local OCR / MCP control stack.
 
+**Codebase layout**: C++ core server (`src/`: capture, MPP encoding, WebRTC and HID control) + Python AI control layer (`ai/`: MCP server, RapidOCR, vision) + zero-build vanilla JS frontend (`web/`). GitHub's language bar reports the largest language by byte count, which is why it shows Python.
+
 [中文文档 (README_zh.md)](README_zh.md) · [Architecture](docs/architecture.md) · [API Reference](docs/api.md)
 
 ## Preview

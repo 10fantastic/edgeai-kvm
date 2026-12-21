@@ -17,6 +17,8 @@
 
 **面向 AI Agent 与边缘计算节点的硬件级 IP-KVM** —— 当前主打 RK3588 原生 HDMI-RX 硬编链路（最高 2560×1440@60Hz H.264/H.265 WebRTC）、三路 USB OTG HID 键鼠模拟，以及内置的 AI 视觉标尺、本地 OCR 与 MCP 服务。
 
+**代码构成**：C++ 核心服务端（`src/`：采集、MPP 硬编、WebRTC 与 HID 控制）+ Python AI 控制层（`ai/`：MCP 服务、RapidOCR、视觉标尺）+ 零构建原生 JS 前端（`web/`）。GitHub 语言栏按字节数显示最大语言，因此标示为 Python。
+
 [English README](README.md) · [目录与代码结构导读](docs/STRUCTURE_GUIDE_ZH.md) · [架构文档](docs/architecture.md) · [API 文档](docs/api.md)
 
 ## 界面与 AI 视觉效果
