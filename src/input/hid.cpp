@@ -94,8 +94,15 @@ void Hid::event(const Event& event) {
         pending_mouse_.push_back(event.relative);
         break;
     case EventKind::absolute_mouse:
-        if (pending_absolute_.size() >= queue_limit) { release(); throw std::runtime_error("Absolute mouse queue overflow"); }
-        pending_absolute_.push_back(event.absolute);
+        if (!pending_absolute_.empty() &&
+            pending_absolute_.back()[0] == event.absolute[0] &&
+            pending_absolute_.back()[5] == 0 &&
+            event.absolute[5] == 0) {
+            pending_absolute_.back() = event.absolute;
+        } else {
+            if (pending_absolute_.size() >= queue_limit) { release(); throw std::runtime_error("Absolute mouse queue overflow"); }
+            pending_absolute_.push_back(event.absolute);
+        }
         position_ = event.absolute;
         position_[0] = position_[5] = 0;
         break;

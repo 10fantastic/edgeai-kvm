@@ -26,7 +26,7 @@
 | `POST /api/playback-report` | Cookie / Bearer、匹配 Origin | 网页上报播放器状态至 `<runtime_dir>/playback-report.json` |
 | `GET / POST /api/display` | Cookie / Bearer（写操作校验 Origin） | 可选：调用 `settings.display_hook` 查询或切换物理显示器输出（`status`/`kvm`/`monitor`/`clone`/`extend`/`toggle`）；未配置返回 `404` |
 | `GET / POST /api/clipboard` | Cookie / Bearer（`POST` 校验 Origin） | 可选：双向剪贴板互通。`GET` 调用 `clipboard_hook get` 读取目标机剪贴板；`POST` 接受 JSON `{"text": "..."}` 或纯文本（1..65536 字节）经 `stdin` 同步至目标机（内置 12 秒超时保护）；未配置返回 `404` |
-| `GET /ws` Upgrade | Cookie / Bearer、匹配 Origin | 网页持有控制权时发送逐条低延迟输入事件 |
+| `GET /ws`（及 `GET /ws?takeover=1`）Upgrade | Cookie / Bearer、匹配 Origin | 网页持有控制权时发送逐条低延迟输入事件；`/ws` 在已有客户端占用时返回 `409`，手动接管使用 `/ws?takeover=1` 可优雅抢占其他浏览器窗口（旧连接收到关闭码 `4001`，不打断正在运行的 AI 自动化批次） |
 
 ## 输入事件格式
 

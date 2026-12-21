@@ -1,5 +1,5 @@
 'use strict';
-let socket = null, heartbeat = null, loggedIn = false, controlActive = false, pointerLocked = false, automationBusy = false;
+let socket = null, heartbeat = null, loggedIn = false, controlActive = false, pointerLocked = false, automationBusy = false, remoteControllerBusy = false;
 let keys = new Set(), mods = 0, buttons = 0, dx = 0, dy = 0, wheel = 0;
 let mouseMode = 'absolute', cursorStyle = 'default', invertWheel = false;
 let autoControl = true, clipboardAutoSync = true;
@@ -50,6 +50,9 @@ function refreshInputPill() {
   } else if (automationBusy) {
     $('inputState').textContent = 'AI 操控中';
     if (typeof setPillTone === 'function') setPillTone('inputPill', 'ai');
+  } else if (remoteControllerBusy) {
+    $('inputState').textContent = '其他窗口占用';
+    if (typeof setPillTone === 'function') setPillTone('inputPill', 'warn');
   } else {
     $('inputState').textContent = '只读观看';
     if (typeof setPillTone === 'function') setPillTone('inputPill', 'muted');
@@ -436,6 +439,7 @@ async function updateStatus() {
     loggedIn = true;
     usbReady = s.usbReady !== false;
     automationBusy = Boolean(s.automationBusy);
+    remoteControllerBusy = Boolean(s.controller) && !controlActive && !automationBusy;
     if (Array.isArray(s.aiTrace)) ingestAiTrace(s.aiTrace);
     if (!automationBusy && $('aiBadgeAction') && Date.now() >= aiRecentUntil) {
       $('aiBadgeAction').hidden = true;
@@ -478,12 +482,24 @@ function connectControl(isAuto = false) {
     wantControl = true;
   }
   const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
-  const connection = new WebSocket(`${proto}//${location.host}/ws`);
+  const wsPath = isAuto ? '/ws' : '/ws?takeover=1';
+  const connection = new WebSocket(`${proto}//${location.host}${wsPath}`);
   socket = connection;
+  let opened = false;
+  let connectTimer = setTimeout(() => {
+    connectTimer = null;
+    if (socket === connection && connection.readyState === 0) {
+      try { connection.close(); } catch (e) {}
+    }
+  }, 6000);
   $('control').disabled = true;
   updateScreenControl();
   connection.onopen = () => {
+    clearTimeout(connectTimer);
+    connectTimer = null;
     if (socket !== connection) return;
+    opened = true;
+    remoteControllerBusy = false;
     userReleased = false;
     wantControl = true;
     uiControl(true);
@@ -500,14 +516,24 @@ function connectControl(isAuto = false) {
     clearInterval(heartbeat);
     heartbeat = setInterval(() => send({ type: 'ping' }), 500);
   };
-  connection.onclose = () => {
+  connection.onclose = ev => {
+    clearTimeout(connectTimer);
+    connectTimer = null;
     if (socket !== connection) return;
     socket = null;
     clearInterval(heartbeat);
     neutral();
     uiControl(false);
     updateStatus();
-    if (!userReleased && wantControl) {
+    if (ev?.code === 4001) {
+      userReleased = true;
+      wantControl = false;
+      notify('键鼠控制权已被其他窗口接管，如需恢复请点击“接管键鼠”。', false);
+    } else if (!opened && automationBusy) {
+      notify('AI 正在操控键鼠，请先点击“中断 AI 操控”后再接管。', false);
+    } else if (!opened && remoteControllerBusy) {
+      notify('其他窗口/浏览器正在占用控制权，请点击“接管键鼠”直接抢占。', false);
+    } else if (!userReleased && wantControl) {
       notify('控制连接暂时中断，恢复后将自动重连…', false);
     } else {
       notify('控制已释放，需要时可再次点击“接管键鼠”。', false);

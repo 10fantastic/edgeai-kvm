@@ -43,8 +43,10 @@ Snapshot SnapshotStore::latest() const {
 }
 
 nlohmann::json SnapshotStore::mode() const {
-    struct stat info{};
-    if (::stat((directory_ + "/video-mode.json").c_str(), &info) != 0) return nullptr;
-    return nlohmann::json::parse(read_file(directory_ + "/video-mode.json"));
+    try {
+        return nlohmann::json::parse(read_file(directory_ + "/video-mode.json"));
+    } catch (const std::exception&) {
+        return nullptr;
+    }
 }
 }

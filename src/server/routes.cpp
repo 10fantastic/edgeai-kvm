@@ -641,7 +641,8 @@ void Http::route() {
             })->run();
         return;
     }
-    if (ws::is_upgrade(request) && target == "/ws") {
+    if (ws::is_upgrade(request) && (target == "/ws" || target == "/ws?takeover=1")) {
+        const bool takeover = (target == "/ws?takeover=1");
         if (!origin_ok(request[http::field::origin])) {
             respond(http::status::forbidden, "Origin rejected");
             return;
@@ -650,9 +651,16 @@ void Http::route() {
             respond(http::status::service_unavailable, "USB host disconnected");
             return;
         }
-        if (app_.control_busy()) {
-            respond(http::status::conflict, "Another client has control");
+        if (app_.automation_busy) {
+            respond(http::status::conflict, "AI automation has control");
             return;
+        }
+        if (auto existing = app_.controller.lock()) {
+            if (!takeover) {
+                respond(http::status::conflict, "Another client has control");
+                return;
+            }
+            existing->preempt();
         }
         stream_.expires_never();
         std::make_shared<Control>(std::move(stream_), app_)->accept(std::move(request));
