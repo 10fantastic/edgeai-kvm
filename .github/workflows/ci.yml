@@ -9,13 +9,13 @@ jobs:
   unit-tests:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Install build & test dependencies
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
-            cmake g++ libboost-system-dev nlohmann-json3-dev nodejs python3
+            cmake g++ libboost-dev nlohmann-json3-dev nodejs python3
 
       - name: Build server & run offline unit tests
         run: bash scripts/check.sh unit

@@ -3,7 +3,18 @@ project(ipkvm LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-find_package(Boost REQUIRED COMPONENTS system)
+if(POLICY CMP0167)
+    cmake_policy(SET CMP0167 NEW)
+endif()
+
+find_package(Boost REQUIRED OPTIONAL_COMPONENTS system)
+if(TARGET Boost::system)
+    set(IPKVM_BOOST_TARGET Boost::system)
+elseif(TARGET Boost::headers)
+    set(IPKVM_BOOST_TARGET Boost::headers)
+else()
+    set(IPKVM_BOOST_TARGET Boost::boost)
+endif()
 find_package(Threads REQUIRED)
 find_package(nlohmann_json REQUIRED)
 
@@ -29,7 +40,7 @@ add_executable(ipkvm-server
     src/server/server.cpp
     src/input/hid.cpp
 )
-target_link_libraries(ipkvm-server PRIVATE ipkvm-core Boost::system Threads::Threads)
+target_link_libraries(ipkvm-server PRIVATE ipkvm-core ${IPKVM_BOOST_TARGET} Threads::Threads)
 target_compile_options(ipkvm-server PRIVATE -Wall -Wextra -Wpedantic)
 
 option(IPKVM_BUILD_VIDEO "Build the Rockchip hardware capture/encoder" ON)
