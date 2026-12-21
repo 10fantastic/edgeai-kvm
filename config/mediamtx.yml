@@ -1,0 +1,35 @@
+# Deployment placeholders are rendered by scripts/settings.py render-media.
+# Run MediaMTX with the generated runtime YAML, not this template directly.
+logLevel: info
+writeQueueSize: 2048
+rtsp: true
+rtspAddress: 127.0.0.1:${rtsp_port}
+rtspTransports: [tcp]
+rtmp: false
+hls: false
+srt: false
+moq: false
+webrtc: true
+webrtcAddress: ${host}:${webrtc_port}
+webrtcLocalUDPAddress: ${host}:${webrtc_udp_port}
+webrtcIPsFromInterfaces: false
+webrtcAdditionalHosts: [${host}]
+api: true
+apiAddress: 127.0.0.1:${media_api_port}
+authInternalUsers:
+  - user: any
+    ips: [127.0.0.1, '::1']
+    permissions:
+      - action: publish
+        path: desktop
+      - action: read
+        path: desktop
+      - action: api
+  - user: any
+    ips: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 100.64.0.0/10]
+    permissions:
+      - action: read
+        path: desktop
+paths:
+  desktop:
+    source: publisher

@@ -1,0 +1,17 @@
+{
+  "host": "192.168.1.100",
+  "control_port": 8081,
+  "webrtc_port": 8889,
+  "webrtc_udp_port": 8189,
+  "rtsp_port": 18556,
+  "media_api_port": 9997,
+  "video_device": "/dev/video0",
+  "runtime_dir": "/run/ipkvm",
+  "snapshot_fps": 1,
+  "snapshot_max_age_ms": 3000,
+  "auth_mode": "password",
+  "allowed_origins": [],
+  "display_hook": "",
+  "clipboard_hook": "",
+  "edid_file": "config/edid-2k60.bin"
+}

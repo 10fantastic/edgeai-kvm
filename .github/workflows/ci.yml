@@ -1,0 +1,28 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  unit-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install build & test dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            cmake g++ libboost-system-dev nlohmann-json3-dev nodejs python3
+
+      - name: Build server & run offline unit tests
+        run: bash scripts/check.sh unit
+
+      - name: Syntax-check Python AI & runtime scripts
+        run: |
+          python3 -m py_compile \
+            ai/ipkvm_ai.py ai/mcp_server.py ai/vision.py \
+            scripts/edid.py scripts/gadget.py scripts/settings.py scripts/video-supervisor.py \
+            scripts/ipkvm_runtime/capture.py scripts/ipkvm_runtime/publisher.py scripts/ipkvm_runtime/settings.py

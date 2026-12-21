@@ -1,0 +1,673 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b0f16">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="EdgeAI-KVM">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" type="image/svg+xml" href="/icon.svg">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<title>EdgeAI-KVM · 远程硬件控制台</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div class="app-shell">
+  <aside id="sidebar" class="sidebar" aria-label="控制台侧边工具栏">
+    <div class="sidebar-head">
+      <div class="brand" title="EdgeAI-KVM 硬件级低延迟桌面与 AI 操控底座">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2" y="4" width="20" height="14" rx="2.5"></rect>
+            <path d="M8 21h8"></path>
+            <path d="M12 18v3"></path>
+            <path d="M9 11l2 2 4-4"></path>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <span class="brand-name">EdgeAI-KVM</span>
+          <span class="brand-sub">Hardware Console</span>
+        </div>
+      </div>
+      <button id="sidebarToggle" type="button" class="btn btn-icon sidebar-collapse-btn" aria-expanded="true" aria-label="收起左侧栏" title="收起左侧栏" data-tip="收起左侧栏">
+        <svg class="collapse-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="3" width="18" height="18" rx="2.5"></rect>
+          <line x1="9" y1="3" x2="9" y2="21"></line>
+          <polyline points="15 9 12 12 15 15"></polyline>
+        </svg>
+      </button>
+    </div>
+
+    <div class="sidebar-cta">
+      <button id="full" class="btn sidebar-cta-btn sidebar-full-btn" title="沉浸全屏模式" data-tip="沉浸全屏">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"></polyline><polyline points="9 21 3 21 3 15"></polyline><line x1="21" y1="3" x2="14" y2="10"></line><line x1="3" y1="21" x2="10" y2="14"></line></svg>
+        <span class="nav-label">沉浸全屏</span>
+      </button>
+      <button id="control" class="btn btn-primary sidebar-cta-btn" disabled title="接管目标主机键盘与鼠标" data-tip="接管键鼠">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4l7.07 17 2.51-7.39L21 11.07z"></path></svg>
+        <span class="nav-label">接管键鼠</span>
+      </button>
+      <button id="release" class="btn btn-release sidebar-cta-btn" disabled hidden title="手动释放当前键鼠控制权" data-tip="释放控制">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="6" width="12" height="12" rx="2"></rect></svg>
+        <span class="nav-label">释放控制</span>
+      </button>
+    </div>
+
+    <nav class="sidebar-nav" aria-label="快捷功能">
+      <div class="nav-section">
+        <div class="nav-section-title">操控与工具</div>
+
+        <button id="virtualMouseToggle" type="button" class="nav-item" aria-pressed="false" title="呼出悬浮虚拟鼠标（支持左右中键、双击、滚轮与拖曳锁）" data-tip="虚拟鼠标">
+          <span class="nav-icon" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="6"></rect><line x1="12" y1="2" x2="12" y2="10"></line><line x1="6" y1="10" x2="18" y2="10"></line></svg>
+          </span>
+          <span class="nav-label">虚拟鼠标</span>
+        </button>
+
+        <button id="vkbToggle" type="button" class="nav-item" aria-expanded="false" title="呼出全功能电脑虚拟键盘（支持粘滞 Ctrl/Alt/Shift/Win 与 Fn）" data-tip="虚拟键盘">
+          <span class="nav-icon" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"></rect><path d="M6 8h.01M10 8h.01M14 8h.01M18 8h.01M6 12h.01M10 12h.01M14 12h.01M18 12h.01M7 16h10"></path></svg>
+          </span>
+          <span class="nav-label">虚拟键盘</span>
+        </button>
+
+        <button id="macroMenuBtn" class="nav-item" aria-expanded="false" aria-haspopup="menu" title="发送系统快捷组合键" data-tip="快捷键">
+          <span class="nav-icon" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"></rect><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M8 14h8"></path></svg>
+          </span>
+          <span class="nav-label">快捷键</span>
+          <svg class="nav-chevron" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 6 15 12 9 18"></polyline></svg>
+        </button>
+
+        <button id="pasteModalBtn" type="button" class="nav-item" aria-expanded="false" title="打开多行文本粘贴与快捷输入弹窗" data-tip="文本粘贴">
+          <span class="nav-icon" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path><rect x="8" y="2" width="8" height="4" rx="1"></rect><line x1="8" y1="11" x2="16" y2="11"></line><line x1="8" y1="15" x2="13" y2="15"></line></svg>
+          </span>
+          <span class="nav-label">文本粘贴</span>
+        </button>
+
+        <button id="mouseModeToggle" type="button" class="nav-item" aria-pressed="false" title="切换绝对无缝鼠标与相对锁定模式" data-tip="鼠标：绝对无缝">
+          <span class="nav-icon" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="6"></rect><line x1="12" y1="6" x2="12" y2="10"></line></svg>
+          </span>
+          <span id="mouseModeText" class="nav-label">鼠标：无缝</span>
+        </button>
+
+        <button id="audioToggle" class="nav-item audio-btn" aria-pressed="false" title="开启或关闭 HDMI 音频" data-tip="声音：关">
+          <span class="nav-icon" aria-hidden="true">
+            <svg class="icon-audio-off" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><line x1="23" y1="9" x2="17" y2="15"></line><line x1="17" y1="9" x2="23" y2="15"></line></svg>
+            <svg class="icon-audio-on" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path><path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path></svg>
+          </span>
+          <span id="audioToggleText" class="nav-label">声音：关</span>
+        </button>
+
+        <button id="snapshotBtn" class="nav-item" title="下载当前无损 JPEG 截图" data-tip="无损截图">
+          <span class="nav-icon" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg>
+          </span>
+          <span class="nav-label">无损截图</span>
+        </button>
+
+        <button id="gridToggle" class="nav-item" aria-pressed="false" title="叠加 AI 原生像素坐标网格与实时坐标读数" data-tip="AI 坐标网格">
+          <span class="nav-icon" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"></rect><path d="M3 9h18M3 15h18M9 3v18M15 3v18"></path></svg>
+          </span>
+          <span class="nav-label">AI 坐标网格</span>
+        </button>
+
+        <button id="physicalDisplay" class="nav-item display-btn" aria-pressed="false" hidden title="通过外部 display_hook 切换物理显示器状态" data-tip="物理屏：检查中">
+          <span class="nav-icon" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"></rect><line x1="8" y1="21" x2="16" y2="21"></line><line x1="12" y1="17" x2="12" y2="21"></line></svg>
+          </span>
+          <span id="physicalDisplayText" class="nav-label">物理屏：检查中</span>
+        </button>
+      </div>
+
+      <div class="nav-section">
+        <div class="nav-section-title">系统与视图</div>
+
+        <button id="settingsToggle" class="nav-item" aria-expanded="false" aria-controls="settingsDrawer" title="视频编码与系统设置" data-tip="控制台设置">
+          <span class="nav-icon" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"></line><line x1="4" y1="10" x2="4" y2="3"></line><line x1="12" y1="21" x2="12" y2="12"></line><line x1="12" y1="8" x2="12" y2="3"></line><line x1="20" y1="21" x2="20" y2="16"></line><line x1="20" y1="12" x2="20" y2="3"></line><line x1="1" y1="14" x2="7" y2="14"></line><line x1="9" y1="8" x2="15" y2="8"></line><line x1="17" y1="16" x2="23" y2="16"></line></svg>
+          </span>
+          <span class="nav-label">控制台设置</span>
+        </button>
+      </div>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="status-pills" aria-label="设备状态">
+        <span class="pill" id="videoPill" data-tone="warn" title="视频连接中" data-tip="视频连接中"><i class="dot"></i><span id="videoState" class="pill-text">视频连接中</span></span>
+        <span class="pill" id="usbPill" data-tone="muted" title="USB 待检查" data-tip="USB 待检查"><i class="dot"></i><span id="usbState" class="pill-text">USB 待检查</span></span>
+        <span class="pill" id="inputPill" data-tone="muted" title="只读观看" data-tip="只读观看"><i class="dot"></i><span id="inputState" class="pill-text">只读观看</span></span>
+      </div>
+    </div>
+  </aside>
+
+  <div id="sidebarTooltip" class="sidebar-tooltip" role="tooltip" hidden></div>
+
+  <div id="macroMenu" class="popover-menu" role="menu" hidden>
+    <div class="menu-section-label">系统组合键</div>
+    <button id="cad" class="menu-item" role="menuitem" disabled>
+      <span>Ctrl + Alt + Delete</span><kbd>C+A+Del</kbd>
+    </button>
+    <button class="menu-item combo-item" role="menuitem" data-mods="8" data-usage="15" disabled>
+      <span>锁定屏幕</span><kbd>Win+L</kbd>
+    </button>
+    <button class="menu-item combo-item" role="menuitem" data-mods="4" data-usage="43" disabled>
+      <span>切换窗口</span><kbd>Alt+Tab</kbd>
+    </button>
+    <button class="menu-item combo-item" role="menuitem" data-mods="3" data-usage="41" disabled>
+      <span>任务管理器</span><kbd>C+S+Esc</kbd>
+    </button>
+    <button class="menu-item combo-item" role="menuitem" data-mods="8" data-usage="7" disabled>
+      <span>显示桌面</span><kbd>Win+D</kbd>
+    </button>
+    <button class="menu-item combo-item" role="menuitem" data-mods="8" data-usage="21" disabled>
+      <span>运行窗口</span><kbd>Win+R</kbd>
+    </button>
+    <button class="menu-item combo-item" role="menuitem" data-mods="10" data-usage="22" disabled>
+      <span>系统截图</span><kbd>Win+S+S</kbd>
+    </button>
+    <button class="menu-item combo-item" role="menuitem" data-mods="8" data-usage="0" disabled>
+      <span>开始菜单</span><kbd>Win</kbd>
+    </button>
+    <div class="menu-divider"></div>
+    <button id="macroReleaseKeys" class="menu-item" role="menuitem" disabled>
+      <span>重置所有按键</span><kbd>Reset</kbd>
+    </button>
+    <button id="openPasteBtn" class="menu-item" role="menuitem">
+      <span>文本粘贴 / 虚拟键盘</span><kbd>ASCII</kbd>
+    </button>
+  </div>
+
+  <div class="main-area">
+    <main class="workspace">
+      <div id="stage" class="stage" tabindex="0">
+        <video id="video" autoplay playsinline muted></video>
+        <canvas id="coordGrid" class="coord-grid" hidden aria-hidden="true"></canvas>
+        <canvas id="aiHudCanvas" class="ai-hud-canvas" aria-hidden="true"></canvas>
+
+        <div id="coordHud" class="coord-hud" hidden aria-live="off">
+          <span class="coord-tag">PX</span>
+          <strong id="coordPx">0, 0</strong>
+          <span class="coord-sep">|</span>
+          <span class="coord-tag">HID</span>
+          <span id="coordHid">0, 0</span>
+          <span class="coord-tip">右键复制</span>
+        </div>
+
+        <div id="aiBadge" class="ai-badge" hidden aria-live="polite">
+          <span class="pulse-dot"></span>
+          <span id="aiBadgeText">AI Agent 正在操控桌面</span>
+          <span id="aiBadgeAction" class="ai-badge-action" hidden></span>
+          <button id="aiAbortBtn" type="button" class="ai-abort-btn" title="立即中断 AI 动作并接管键鼠">中断并接管</button>
+        </div>
+
+        <div id="aiKeyHud" class="ai-key-hud" hidden aria-live="off"></div>
+
+        <div id="toast" class="toast" hidden role="status" aria-live="polite"></div>
+
+        <div id="stageOverlay" class="stage-overlay">
+          <div class="overlay-card">
+            <div class="spinner" aria-hidden="true"></div>
+            <strong id="overlayTitle">正在连接目标主机视频流</strong>
+            <p id="overlayDesc">正在通过 WebRTC 协商低延迟画面，请稍候…</p>
+            <button id="overlayReconnect" class="btn btn-ghost">立即重连</button>
+          </div>
+        </div>
+
+        <div id="virtualCursor" aria-hidden="true">
+          <svg width="24" height="30" viewBox="0 0 24 30"><path d="M2 2 L21 17 L12 18 L8 27 Z" fill="white" stroke="#0d1117" stroke-width="2"/></svg>
+        </div>
+
+        <div id="networkOverlay" aria-label="音视频接收流量">
+          <div><span class="network-dot"></span><strong id="networkRate">— Mbps</strong></div>
+          <span>本页累计 <b id="networkTotal">0 MB</b></span>
+        </div>
+
+        <div id="zoomBadge" class="zoom-badge" hidden aria-live="off">1.0×</div>
+
+        <div id="mouseBody" hidden aria-label="悬浮虚拟鼠标">
+          <div class="mouse-buttons">
+            <button id="bodyLeft" type="button" aria-label="鼠标左键">左键</button>
+            <div id="bodyWheel" role="group" aria-label="滚轮与中键：上下滑动滚动，轻点中键" title="上下滑动滚动 · 轻点中键"><span>▴</span><i></i><span>▾</span></div>
+            <button id="bodyRight" type="button" aria-label="鼠标右键">右键</button>
+          </div>
+          <div class="mouse-quick-row">
+            <button id="bodyDblClick" type="button" aria-label="双击左键">双击</button>
+            <button id="bodyDragLock" type="button" aria-pressed="false" aria-label="左键拖曳锁定">拖曳锁</button>
+            <button id="bodyClose" type="button" class="mouse-close-btn" aria-label="关闭虚拟鼠标" title="关闭虚拟鼠标">×</button>
+          </div>
+          <div id="bodyMove" role="group" aria-label="按住滑动移动虚拟鼠标"><span>⠿</span><small>滑动控指针</small></div>
+        </div>
+
+        <div id="vkbDrawer" class="vkb-drawer" hidden aria-label="全功能虚拟键盘">
+          <div id="vkbNoControl" class="vkb-banner" hidden>
+            <span>尚未接管键鼠，接管后即可输入</span>
+            <button id="vkbTakeControl" type="button" class="btn btn-primary vkb-take-btn">立即接管</button>
+          </div>
+          <div class="vkb-topbar">
+            <div class="vkb-combos" role="group" aria-label="常用组合键">
+              <button id="vkbChineseBtn" type="button" class="vkb-chip vkb-chip-cn">中文粘贴</button>
+              <button type="button" class="vkb-chip vkb-chip-sym" data-vkb-combo="2:31" title="直接输入 @ (Shift+2)">@</button>
+              <button type="button" class="vkb-chip" data-vkb-combo="1:6">复制</button>
+              <button type="button" class="vkb-chip" data-vkb-combo="1:25">粘贴</button>
+              <button type="button" class="vkb-chip" data-vkb-combo="1:4">全选</button>
+              <button type="button" class="vkb-chip" data-vkb-combo="1:29">撤销</button>
+              <button type="button" class="vkb-chip" data-vkb-combo="4:43">切窗</button>
+              <button type="button" class="vkb-chip" data-vkb-combo="4:61">关窗</button>
+              <button type="button" class="vkb-chip" data-vkb-combo="8:7">桌面</button>
+              <button type="button" class="vkb-chip" data-vkb-combo="3:41">任务管理</button>
+            </div>
+            <div class="vkb-top-actions">
+              <button id="vkbFnToggle" type="button" class="vkb-action-btn" aria-pressed="false">Fn</button>
+              <button id="vkbClose" type="button" class="vkb-action-btn vkb-close-btn" aria-label="收起虚拟键盘">收起</button>
+            </div>
+          </div>
+
+          <div id="vkbMainLayer" class="vkb-grid">
+            <div class="vkb-row">
+              <button type="button" class="vkb-key vkb-key-fn" data-vkb-usage="41">Esc</button>
+              <button type="button" class="vkb-key" data-vkb-usage="30" data-shift="!">1</button>
+              <button type="button" class="vkb-key" data-vkb-usage="31" data-shift="@">2</button>
+              <button type="button" class="vkb-key" data-vkb-usage="32" data-shift="#">3</button>
+              <button type="button" class="vkb-key" data-vkb-usage="33" data-shift="$">4</button>
+              <button type="button" class="vkb-key" data-vkb-usage="34" data-shift="%">5</button>
+              <button type="button" class="vkb-key" data-vkb-usage="35" data-shift="^">6</button>
+              <button type="button" class="vkb-key" data-vkb-usage="36" data-shift="&amp;">7</button>
+              <button type="button" class="vkb-key" data-vkb-usage="37" data-shift="*">8</button>
+              <button type="button" class="vkb-key" data-vkb-usage="38" data-shift="(">9</button>
+              <button type="button" class="vkb-key" data-vkb-usage="39" data-shift=")">0</button>
+              <button type="button" class="vkb-key" data-vkb-usage="45" data-shift="_">-</button>
+              <button type="button" class="vkb-key" data-vkb-usage="46" data-shift="+">=</button>
+              <button type="button" class="vkb-key vkb-key-wide vkb-key-fn" data-vkb-usage="42">⌫</button>
+            </div>
+            <div class="vkb-row">
+              <button type="button" class="vkb-key vkb-key-wide vkb-key-fn" data-vkb-usage="43">Tab</button>
+              <button type="button" class="vkb-key" data-vkb-usage="20">q</button>
+              <button type="button" class="vkb-key" data-vkb-usage="26">w</button>
+              <button type="button" class="vkb-key" data-vkb-usage="8">e</button>
+              <button type="button" class="vkb-key" data-vkb-usage="21">r</button>
+              <button type="button" class="vkb-key" data-vkb-usage="23">t</button>
+              <button type="button" class="vkb-key" data-vkb-usage="28">y</button>
+              <button type="button" class="vkb-key" data-vkb-usage="24">u</button>
+              <button type="button" class="vkb-key" data-vkb-usage="12">i</button>
+              <button type="button" class="vkb-key" data-vkb-usage="18">o</button>
+              <button type="button" class="vkb-key" data-vkb-usage="19">p</button>
+              <button type="button" class="vkb-key" data-vkb-usage="47" data-shift="{">[</button>
+              <button type="button" class="vkb-key" data-vkb-usage="48" data-shift="}">]</button>
+              <button type="button" class="vkb-key" data-vkb-usage="49" data-shift="|">\</button>
+            </div>
+            <div class="vkb-row">
+              <button type="button" class="vkb-key vkb-key-wide vkb-key-fn" data-vkb-usage="57">Caps</button>
+              <button type="button" class="vkb-key" data-vkb-usage="4">a</button>
+              <button type="button" class="vkb-key" data-vkb-usage="22">s</button>
+              <button type="button" class="vkb-key" data-vkb-usage="7">d</button>
+              <button type="button" class="vkb-key" data-vkb-usage="9">f</button>
+              <button type="button" class="vkb-key" data-vkb-usage="10">g</button>
+              <button type="button" class="vkb-key" data-vkb-usage="11">h</button>
+              <button type="button" class="vkb-key" data-vkb-usage="13">j</button>
+              <button type="button" class="vkb-key" data-vkb-usage="14">k</button>
+              <button type="button" class="vkb-key" data-vkb-usage="15">l</button>
+              <button type="button" class="vkb-key" data-vkb-usage="51" data-shift=":">;</button>
+              <button type="button" class="vkb-key" data-vkb-usage="52" data-shift="&quot;">'</button>
+              <button type="button" class="vkb-key vkb-key-enter" data-vkb-usage="40">Enter</button>
+            </div>
+            <div class="vkb-row">
+              <button type="button" class="vkb-key vkb-key-wide vkb-mod" data-vkb-mod="2">Shift</button>
+              <button type="button" class="vkb-key" data-vkb-usage="29">z</button>
+              <button type="button" class="vkb-key" data-vkb-usage="27">x</button>
+              <button type="button" class="vkb-key" data-vkb-usage="6">c</button>
+              <button type="button" class="vkb-key" data-vkb-usage="25">v</button>
+              <button type="button" class="vkb-key" data-vkb-usage="5">b</button>
+              <button type="button" class="vkb-key" data-vkb-usage="17">n</button>
+              <button type="button" class="vkb-key" data-vkb-usage="16">m</button>
+              <button type="button" class="vkb-key" data-vkb-usage="54" data-shift="&lt;">,</button>
+              <button type="button" class="vkb-key" data-vkb-usage="55" data-shift="&gt;">.</button>
+              <button type="button" class="vkb-key" data-vkb-usage="56" data-shift="?">/</button>
+              <button type="button" class="vkb-key vkb-key-fn" data-vkb-usage="82">↑</button>
+              <button type="button" class="vkb-key vkb-key-fn" data-vkb-usage="76">Del</button>
+            </div>
+            <div class="vkb-row">
+              <button type="button" class="vkb-key vkb-key-wide vkb-mod" data-vkb-mod="1">Ctrl</button>
+              <button type="button" class="vkb-key vkb-mod" data-vkb-mod="8">Win</button>
+              <button type="button" class="vkb-key vkb-mod" data-vkb-mod="4">Alt</button>
+              <button type="button" class="vkb-key vkb-key-space" data-vkb-usage="44">Space</button>
+              <button type="button" class="vkb-key vkb-key-sym" data-vkb-usage="31" data-vkb-extra-mods="2" title="直接输入 @">@</button>
+              <button type="button" class="vkb-key vkb-key-fn" data-vkb-usage="80">←</button>
+              <button type="button" class="vkb-key vkb-key-fn" data-vkb-usage="81">↓</button>
+              <button type="button" class="vkb-key vkb-key-fn" data-vkb-usage="79">→</button>
+            </div>
+          </div>
+
+          <div id="vkbFnLayer" class="vkb-grid" hidden>
+            <div class="vkb-row">
+              <button type="button" class="vkb-key vkb-key-fn" data-vkb-usage="58">F1</button>
+              <button type="button" class="vkb-key vkb-key-fn" data-vkb-usage="59">F2</button>
+              <button type="button" class="vkb-key vkb-key-fn" data-vkb-usage="60">F3</button>
+              <button type="button" class="vkb-key vkb-key-fn" data-vkb-usage="61">F4</button>
+              <button type="button" class="vkb-key vkb-key-fn" data-vkb-usage="62">F5</button>
+              <button type="button" class="vkb-key vkb-key-fn" data-vkb-usage="63">F6</button>
+              <button type="button" class="vkb-key vkb-key-fn" data-vkb-usage="64">F7</button>
+              <button type="button" class="vkb-key vkb-key-fn" data-vkb-usage="65">F8</button>
+              <button type="button" class="vkb-key vkb-key-fn" data-vkb-usage="66">F9</button>
+              <button type="button" class="vkb-key vkb-key-fn" data-vkb-usage="67">F10</button>
+              <button type="button" class="vkb-key vkb-key-fn" data-vkb-usage="68">F11</button>
+              <button type="button" class="vkb-key vkb-key-fn" data-vkb-usage="69">F12</button>
+            </div>
+            <div class="vkb-row">
+              <button type="button" class="vkb-key" data-vkb-usage="53" data-shift="~">`</button>
+              <button type="button" class="vkb-key vkb-key-fn" data-vkb-usage="73">Ins</button>
+              <button type="button" class="vkb-key vkb-key-fn" data-vkb-usage="74">Home</button>
+              <button type="button" class="vkb-key vkb-key-fn" data-vkb-usage="75">PgUp</button>
+              <button type="button" class="vkb-key vkb-key-fn" data-vkb-usage="70">PrtSc</button>
+              <button type="button" class="vkb-key vkb-key-fn" data-vkb-usage="72">Pause</button>
+              <button type="button" class="vkb-key vkb-key-fn" data-vkb-usage="76">Del</button>
+              <button type="button" class="vkb-key vkb-key-fn" data-vkb-usage="77">End</button>
+              <button type="button" class="vkb-key vkb-key-fn" data-vkb-usage="78">PgDn</button>
+            </div>
+            <div class="vkb-row">
+              <button type="button" class="vkb-key vkb-key-wide vkb-mod" data-vkb-mod="1">Ctrl</button>
+              <button type="button" class="vkb-key vkb-key-wide vkb-mod" data-vkb-mod="2">Shift</button>
+              <button type="button" class="vkb-key vkb-mod" data-vkb-mod="4">Alt</button>
+              <button type="button" class="vkb-key vkb-mod" data-vkb-mod="8">Win</button>
+              <button type="button" class="vkb-key vkb-key-wide vkb-key-fn" data-vkb-usage="41">Esc</button>
+              <button type="button" class="vkb-key vkb-key-wide vkb-key-fn" data-vkb-usage="42">⌫</button>
+              <button type="button" class="vkb-key vkb-key-enter" data-vkb-usage="40">Enter</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="screenTools">
+          <button id="mouseMenu" aria-label="鼠标工具" aria-expanded="false">⌖</button>
+          <div id="mouseTools" hidden>
+            <button id="screenControl" class="desktop-tool screen-tool-primary" disabled>接管键鼠</button>
+            <button id="screenMouseMode" class="desktop-tool" aria-pressed="false">鼠标：无缝</button>
+            <button id="screenSnapshot" class="desktop-tool">无损截图</button>
+            <button id="screenCad" class="desktop-tool" disabled>Ctrl + Alt + Delete</button>
+            <button id="pointerMode" class="touch-tool">虚拟鼠标：关</button>
+            <button id="screenVkb">虚拟键盘</button>
+            <button id="screenPaste">中文 / 文本粘贴</button>
+            <button id="screenZoomReset" class="touch-tool" hidden>缩放复位 (1.0×)</button>
+            <button id="screenDrag" class="touch-tool" aria-pressed="false">拖动：关</button>
+            <button id="screenRight" class="touch-tool">右键</button>
+            <button id="screenAudio" aria-pressed="false">声音：关</button>
+            <button id="screenPhysicalDisplay" aria-pressed="false" hidden>物理屏：检查中</button>
+            <div class="screen-tools-divider"></div>
+            <button id="exitScreen" class="screen-tool-danger">退出全屏</button>
+            <span id="screenHint" class="touch-tool">双指捏合缩放 · 双指滑动滚轮</span>
+          </div>
+        </div>
+
+        <div id="pasteModal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="pasteModalTitle">
+          <div class="paste-card">
+            <div class="paste-header">
+              <div>
+                <h2 id="pasteModalTitle">双向剪贴板 / 文本输入</h2>
+                <p>支持本机与 目标机 剪贴板双向互通（控制时直接 Ctrl+C / Ctrl+V），也支持 USB 逐字输入</p>
+              </div>
+              <button id="pasteClose" type="button" class="btn btn-icon" aria-label="关闭文本粘贴弹窗">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+              </button>
+            </div>
+
+            <div id="pasteControlWarn" class="paste-warn" hidden>
+              <span>未接管键鼠时仍可写入 目标机 剪贴板；接管后可自动 Ctrl+V 粘贴。</span>
+              <button id="pasteTakeControl" type="button" class="btn btn-primary paste-take-btn">立即接管</button>
+            </div>
+
+            <div class="paste-body">
+              <div class="paste-toolbar">
+                <button id="pasteReadClipboard" type="button" class="btn btn-ghost">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path><rect x="8" y="2" width="8" height="4" rx="1"></rect></svg>
+                  <span>读取本机剪贴板</span>
+                </button>
+                <button id="pastePullRemote" type="button" class="btn btn-ghost" title="从目标机 拉取最新剪贴板并复制到本机">拉取 目标机 剪贴板</button>
+                <button id="pasteClear" type="button" class="btn btn-ghost">清空</button>
+                <span id="pasteCharCount" class="paste-count">0 / 2000</span>
+              </div>
+
+              <textarea id="pasteTextarea" rows="5" autocomplete="off" spellcheck="false" placeholder="直接用手机输入法打中文、粘贴网址或代码…&#10;点“粘贴到 目标机”自动同步剪贴板并 Ctrl+V"></textarea>
+
+              <div id="pasteInvalidHint" class="paste-invalid" hidden></div>
+
+              <div class="field-group">
+                <label>USB 模拟打字速度（仅“逐字输入”生效）</label>
+                <div class="segmented segmented-3" id="pasteSpeedSegment" role="group" aria-label="文本输入速度">
+                  <button type="button" class="seg-btn" data-delay="15">快速 <small>15ms</small></button>
+                  <button type="button" class="seg-btn active" data-delay="35">标准 <small>35ms</small></button>
+                  <button type="button" class="seg-btn" data-delay="60">稳妥 <small>60ms</small></button>
+                </div>
+              </div>
+            </div>
+
+            <div class="paste-footer">
+              <span id="pasteProgress" class="paste-progress">中文推荐“粘贴到 目标机”；登录界面可用“逐字输入”。</span>
+              <div class="paste-actions">
+                <button id="pasteStopBtn" type="button" class="btn btn-release" hidden>停止发送</button>
+                <button id="pasteSendBtn" type="button" class="btn btn-ghost">逐字输入 (ASCII)</button>
+                <button id="pasteClipboardBtn" type="button" class="btn btn-primary">粘贴到 目标机</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="drawerBackdrop" class="drawer-backdrop" hidden></div>
+      <aside id="settingsDrawer" class="drawer" aria-hidden="true" aria-label="视频与系统设置">
+        <div class="drawer-header">
+          <div>
+            <h2>控制台设置</h2>
+            <p>视频编码、画面适配与音频诊断</p>
+          </div>
+          <button id="drawerClose" class="btn btn-icon" aria-label="关闭设置">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+          </button>
+        </div>
+
+        <div class="drawer-body">
+          <section class="drawer-card">
+            <div class="card-title">视频编码与码率</div>
+            <div class="field-group">
+              <label for="videoCodec">视频编码</label>
+              <div class="segmented" id="codecSegment" role="group" aria-label="编码选择">
+                <button type="button" class="seg-btn active" data-codec="h264">H.264 <small>兼容优先</small></button>
+                <button type="button" class="seg-btn" data-codec="h265">H.265 <small>节省流量</small></button>
+              </div>
+              <select id="videoCodec" class="sr-select" aria-label="视频编码">
+                <option value="h264">H.264 · 兼容优先</option>
+                <option value="h265">H.265 · 节省流量</option>
+              </select>
+            </div>
+
+            <div class="field-group">
+              <label for="videoBitrate">目标码率</label>
+              <div class="chip-grid" id="bitrateChips" role="group" aria-label="码率选择">
+                <button type="button" class="chip" data-rate="2000000">2M</button>
+                <button type="button" class="chip" data-rate="4000000">4M</button>
+                <button type="button" class="chip" data-rate="6000000">6M</button>
+                <button type="button" class="chip active" data-rate="8000000">8M</button>
+                <button type="button" class="chip" data-rate="12000000">12M</button>
+              </div>
+              <select id="videoBitrate" class="sr-select" aria-label="视频码率">
+                <option value="2000000">2 Mbps</option>
+                <option value="4000000">4 Mbps</option>
+                <option value="6000000">6 Mbps</option>
+                <option value="8000000" selected>8 Mbps</option>
+                <option value="12000000">12 Mbps</option>
+              </select>
+            </div>
+
+            <div class="drawer-actions">
+              <button id="applyVideo" class="btn btn-primary">应用设置</button>
+              <button id="reconnect" class="btn btn-ghost">重连视频</button>
+            </div>
+
+            <div class="diag-box">
+              <div class="diag-row"><span>当前流</span><strong id="codecStatus" role="status">正在读取编码设置</strong></div>
+              <p id="codecSupport" class="diag-note" role="status">正在检测浏览器编码能力…</p>
+              <p class="diag-note subtle">切换对所有观看端生效并短暂重连；H.265 无法解码时自动回退 H.264。</p>
+            </div>
+          </section>
+
+          <section id="displayModeCard" class="drawer-card" hidden>
+            <div class="card-title">物理显示输出</div>
+            <div class="field-group">
+              <label>目标主机输出模式</label>
+              <div class="segmented segmented-3" id="displayModeSegment" role="group" aria-label="显示输出模式">
+                <button type="button" class="seg-btn" data-mode="kvm">仅 KVM <small>物理屏熄屏</small></button>
+                <button type="button" class="seg-btn" data-mode="clone">双屏镜像 <small>同步显示</small></button>
+                <button type="button" class="seg-btn" data-mode="monitor">仅物理屏 <small>KVM 暂停</small></button>
+              </div>
+            </div>
+            <div class="diag-box">
+              <div class="diag-row">
+                <span>当前输出</span>
+                <strong id="displayModeStatus" role="status">正在检查…</strong>
+              </div>
+              <div class="diag-row">
+                <span>侧栏快捷按钮</span>
+                <button id="refreshDisplayBtn" type="button" class="mini-toggle">刷新状态</button>
+              </div>
+            </div>
+          </section>
+
+          <section class="drawer-card">
+            <div class="card-title">鼠标与输入习惯</div>
+            <div class="field-group">
+              <label>窗口鼠标模式</label>
+              <div class="segmented" id="mouseModeSegment" role="group" aria-label="窗口鼠标模式">
+                <button type="button" class="seg-btn active" data-mouse-mode="absolute">绝对无缝 <small>滑入即点</small></button>
+                <button type="button" class="seg-btn" data-mouse-mode="relative">相对锁定 <small>Pointer Lock</small></button>
+              </div>
+            </div>
+            <div class="field-group">
+              <label>无缝模式本地光标</label>
+              <div class="segmented segmented-3" id="cursorStyleSegment" role="group" aria-label="本地光标样式">
+                <button type="button" class="seg-btn active" data-cursor="default">系统指针 <small>默认</small></button>
+                <button type="button" class="seg-btn" data-cursor="crosshair">十字准星 <small>精准对齐</small></button>
+                <button type="button" class="seg-btn" data-cursor="none">隐藏本地 <small>单光标</small></button>
+              </div>
+            </div>
+            <div class="diag-box">
+              <div class="diag-row">
+                <span>打开页面默认接管键鼠</span>
+                <button id="autoControlToggle" type="button" class="mini-toggle" aria-pressed="true">已开启</button>
+              </div>
+              <div class="diag-row">
+                <span>复制粘贴自动互通</span>
+                <button id="clipboardSyncToggle" type="button" class="mini-toggle" aria-pressed="true">已开启</button>
+              </div>
+              <div class="diag-row">
+                <span>反转滚轮方向</span>
+                <button id="invertWheelToggle" type="button" class="mini-toggle" aria-pressed="false">已关闭</button>
+              </div>
+            </div>
+          </section>
+
+          <section class="drawer-card">
+            <div class="card-title">画布显示与音频</div>
+            <div class="field-group">
+              <label>画面缩放模式</label>
+              <div class="segmented segmented-3" id="fitSegment" role="group" aria-label="画面缩放模式">
+                <button type="button" class="seg-btn active" data-fit="contain">完整适配 <small>保留比例</small></button>
+                <button type="button" class="seg-btn" data-fit="cover">铺满画布 <small>无黑边</small></button>
+                <button type="button" class="seg-btn" data-fit="actual">1:1 原始 <small>像素点对点</small></button>
+              </div>
+            </div>
+            <div class="diag-box">
+              <div class="diag-row">
+                <span>AI 操控轨迹 HUD</span>
+                <button id="aiHudToggle" type="button" class="mini-toggle" aria-pressed="true">已开启</button>
+              </div>
+              <div class="diag-row">
+                <span>切后台暂停视频</span>
+                <button id="bgPauseToggle" type="button" class="mini-toggle" aria-pressed="false">已关闭</button>
+              </div>
+              <div class="diag-row">
+                <span>HDMI 音频</span>
+                <button id="drawerAudioBtn" type="button" class="mini-toggle" aria-pressed="false">已关闭</button>
+              </div>
+              <div class="diag-row"><span>播放诊断</span><strong id="audioStatus" role="status">正在检查音频</strong></div>
+            </div>
+          </section>
+
+          <section class="drawer-card">
+            <div class="card-title">操控与快捷键</div>
+            <ul class="tips-list">
+              <li>默认使用<b>绝对无缝鼠标</b>：点击左侧<b>接管键鼠</b>后，鼠标移入画面即可直接操作；需要无限移动时可切换为<b>相对锁定</b>。</li>
+              <li>点击左侧<b>文本粘贴</b>可发送多行 ASCII 文本（自动保留换行与 Tab），支持一键读取本机剪贴板。</li>
+              <li>开启 <b>AI 坐标网格</b> 后，在画布悬停可读取原生像素与 HID 坐标，右键可直接复制。</li>
+              <li>接管键鼠后切窗口或切标签页会保持接管（自动释放按键防卡键），仅手动点“释放控制”后断开。</li>
+              <li>开启剪贴板互通后，直接按 <b>Ctrl+V</b> 自动同步本机剪贴板到 目标机，按 <b>Ctrl+C</b> 自动拉取回本机。</li>
+            </ul>
+          </section>
+        </div>
+      </aside>
+    </main>
+
+    <footer class="statusbar">
+      <div class="telemetry" aria-label="实时视频遥测">
+        <span class="tele-item"><i class="tele-dot" id="teleDot"></i><span>WebRTC</span></span>
+        <span class="tele-sep">·</span>
+        <span class="tele-item" id="teleCodec">H.264</span>
+        <span class="tele-sep">·</span>
+        <span class="tele-item" id="teleRes">—×—</span>
+        <span class="tele-sep">·</span>
+        <span class="tele-item" id="teleFps">— fps</span>
+        <span class="tele-sep tele-rtt-sep">·</span>
+        <span class="tele-item tele-rtt" id="teleRtt">— ms</span>
+        <span class="tele-sep">·</span>
+        <span class="tele-item tele-rate" id="statusRate">— Mbps</span>
+        <span class="tele-sep tele-total-sep">·</span>
+        <span class="tele-item tele-total" id="statusTotal">0 MB</span>
+      </div>
+      <div class="status-msg">
+        <span id="message" role="status">等待视频。接管键鼠后鼠标移入画面即可无缝操控，支持 Ctrl+C / Ctrl+V 双向剪贴板互通。</span>
+      </div>
+      <div class="status-right">
+        <span id="authTag" class="auth-tag">WebRTC 实时流</span>
+      </div>
+    </footer>
+  </div>
+</div>
+
+<div id="loginModal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="loginTitle">
+  <div id="loginCard" class="login-card">
+    <div class="login-brand">
+      <div class="brand-mark lg" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="2" y="4" width="20" height="14" rx="2.5"></rect>
+          <path d="M8 21h8"></path>
+          <path d="M12 18v3"></path>
+          <path d="M9 11l2 2 4-4"></path>
+        </svg>
+      </div>
+      <div>
+        <h2 id="loginTitle">EdgeAI-KVM</h2>
+        <p>此控制台已启用访问保护，请输入密码继续</p>
+      </div>
+    </div>
+    <form id="loginForm" class="login-form">
+      <label class="sr-only" for="loginPassword">访问密码</label>
+      <div class="password-wrap">
+        <input id="loginPassword" type="password" autocomplete="current-password" placeholder="请输入访问密码" required>
+        <button id="togglePassword" type="button" class="pw-eye" aria-label="显示或隐藏密码" title="显示或隐藏密码">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+        </button>
+      </div>
+      <p id="loginError" class="login-error" role="alert" hidden></p>
+      <button id="loginSubmit" type="submit" class="btn btn-primary login-btn">解锁控制台</button>
+    </form>
+  </div>
+</div>
+
+<script defer src="/common.js"></script>
+<script defer src="/video.js"></script>
+<script defer src="/input.js"></script>
+</body>
+</html>

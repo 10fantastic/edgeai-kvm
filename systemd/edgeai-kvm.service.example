@@ -1,0 +1,14 @@
+[Unit]
+Description=EdgeAI-KVM (Hardware IP-KVM + AI Vision/MCP)
+After=network-online.target local-fs.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+# Replace /opt/edgeai-kvm with your actual clone directory
+ExecStart=/bin/bash /opt/edgeai-kvm/scripts/ipkvm.sh start
+ExecStop=/bin/bash /opt/edgeai-kvm/scripts/ipkvm.sh stop
+
+[Install]
+WantedBy=multi-user.target

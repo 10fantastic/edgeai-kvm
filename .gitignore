@@ -1,0 +1,34 @@
+# Build artifacts
+build/
+build-*/
+CMakeFiles/
+CMakeCache.txt
+*.a
+*.o
+*.ko
+*.mod
+*.mod.c
+*.mod.o
+*.symvers
+*.order
+*.cmd
+
+# Downloaded binaries & runtime state
+bin/mediamtx
+config/settings.json
+config/password.txt
+config/edid-original.bin
+config/video.json
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+
+# Backups & editor files
+*.before-*
+*.bak
+*.swp
+.DS_Store
